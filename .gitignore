@@ -21,3 +21,6 @@ research_reports/
 paper_shortlist.*
 *.pdf
 !paper/*.pdf
+
+# Shared embedding matrix (small enough to commit)
+!data/processed/embedding_matrix.npy
