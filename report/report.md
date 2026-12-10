@@ -1,4 +1,4 @@
-## Report: Parts 1–4
+## Report
 
 ## Part 1: Review of the Original Research Paper
 
@@ -160,3 +160,80 @@ With the project's fitted vocabulary, the embedding matrix has 1,401,200 non-tra
 | Reported Bi-LSTM test result | 89.449% accuracy; 89.424% F1-score (Table 4; averaging convention not specified) | 79.04% accuracy; 63.35% macro F1 on the L-HSAB test split |
 
 The project's Bi-LSTM used the best validation checkpoint (best epoch 9; validation accuracy 79.89%) and stopped after 14 epochs under early stopping. Its test score should not be interpreted as a like-for-like replication of the paper's score because the dataset and language differ, and the paper's metric averaging convention is not clearly given.
+
+## Part 5: Test Results
+
+### 5.1 Final model comparison
+
+The table combines the Bi-LSTM values in the original paper's Table 4 with the two project models evaluated on the same 1,150-record L-HSAB test split. Project precision and recall are **macro-averaged**; the paper reports a single precision, recall, and F1 value but does not state their averaging convention. Macro and weighted F1 are therefore unavailable for the paper and are not inferred.
+
+| Model | Test set | Accuracy | Precision | Recall | F1-score | Macro F1 | Weighted F1 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Bi-LSTM (original paper) | Davidson, English | 0.8945 | 0.8925* | 0.8961* | 0.8942* | Not reported | Not reported |
+| Bi-LSTM (ours) | L-HSAB, Levantine Arabic | 0.7904 | 0.6811 (macro) | 0.6115 (macro) | 0.6335 (macro) | 0.6335 | 0.7772 |
+| LSTM baseline (ours) | L-HSAB, Levantine Arabic | 0.7696 | 0.6639 (macro) | 0.5926 (macro) | 0.6000 (macro) | 0.6000 | 0.7583 |
+
+*Paper Table 4 reports these values, but does not identify their averaging convention; they must not be read as macro or weighted metrics. The paper's separate XGBoost result is not included in this three-model comparison because it is a binary experiment.
+
+**Result sources:** paper values are from Mohbey et al. (2025), Table 4. Project Bi-LSTM accuracy, macro precision/recall/F1, and loss are in `results/bilstm_test_metrics.csv`; weighted F1 is in `results/final_results.csv`. Baseline metrics are in `results/final_results.csv`. Both project models use the same test split and label order. Per-class scores are in `results/per_class_metrics.csv`.
+
+### 5.2 Training and validation curves
+
+The plots below are the existing project figures from `results/bilstm_history.csv` and `results/baseline_history.csv`. They show training and validation accuracy and loss by epoch.
+
+![Bi-LSTM training and validation accuracy and loss](../results/figures/bilstm_curves.png)
+
+*Figure 1. Bi-LSTM learning curves. Validation accuracy is highest at epoch 9 (0.7989); training stopped after epoch 14 under early stopping. The callback monitored validation accuracy and restored the best weights.*
+
+![LSTM baseline training and validation accuracy and loss](../results/figures/baseline_curves.png)
+
+*Figure 2. LSTM baseline learning curves, plotted from the saved baseline history. Its recorded validation accuracy peaks at 0.7554 (epochs 6 and 7), while training accuracy continues to rise.*
+
+### 5.3 Confusion matrices
+
+Rows are true labels and columns are predicted labels, in the order **normal, abusive, hate**. The Bi-LSTM matrix is saved in `results/bilstm_confusion_matrix.csv`. The baseline matrix is counted from `results/baseline_test_predictions.csv` and matches the existing baseline confusion-matrix figure.
+
+| Model | True \ Predicted | Normal | Abusive | Hate |
+|---|---|---:|---:|---:|
+| Bi-LSTM | Normal | 663 | 39 | 13 |
+| Bi-LSTM | Abusive | 107 | 222 | 13 |
+| Bi-LSTM | Hate | 26 | 43 | 24 |
+| LSTM baseline | Normal | 613 | 97 | 5 |
+| LSTM baseline | Abusive | 75 | 256 | 11 |
+| LSTM baseline | Hate | 25 | 52 | 16 |
+
+![Bi-LSTM confusion matrix](../results/figures/bilstm_confusion.png)
+
+*Figure 3. Bi-LSTM confusion matrix on the 1,150-record test split.*
+
+![LSTM baseline confusion matrix](../results/figures/baseline_confusion.png)
+
+*Figure 4. LSTM baseline confusion matrix on the same test split.*
+
+Both models correctly classify most normal tweets. The Bi-LSTM correctly identifies 24 of 93 hate tweets (recall 0.2581), while the baseline identifies 16 of 93 (recall 0.1720). Hate tweets are often assigned the abusive label (43 Bi-LSTM cases; 52 baseline cases). The models therefore remain substantially weaker on the minority hate class than on normal tweets.
+
+## Part 6: Discussion
+
+### 6.1 Measured findings
+
+**Language and dataset size.** The original study reports results on 24,802 English Davidson tweets; this project uses Levantine Arabic L-HSAB, which contains 5,846 source tweets. After the project's duplicate and conflicting-label handling, 5,750 tweets remain for the stratified train/validation/test splits. Differences in language, collection, annotation, and dataset size mean these results are not a controlled cross-paper comparison.
+
+**Class imbalance.** Hate is the smallest L-HSAB class: 468 of 5,846 source tweets (8.0%). The saved test split contains 93 hate tweets out of 1,150. On that test split, Bi-LSTM hate recall is 0.2581 (24/93) and baseline hate recall is 0.1720 (16/93), consistent with the confusion matrices above. The limited number of hate examples also means the per-class estimate is based on a much smaller test sample than normal or abusive performance.
+
+**AraVec coverage.** The project measured AraVec vectors for **12,797 of 14,010** unique training-vocabulary words, a coverage of **91.3%** (not counting padding and unknown-token entries). The remaining 1,213 words (8.7%) have no matching AraVec vector and receive zero-valued embedding rows. Since the embedding is frozen, these missing words do not acquire trained embedding vectors during model fitting; this may limit representation of some dialect-specific or rare terms.
+
+**Label definitions are not interchangeable.** L-HSAB's abusive class covers offensive, aggressive, insulting, or profane content. L-HSAB hate additionally requires abuse directed at a person or group based on a descriptive identity. Davidson et al.'s offensive category is not defined identically. Thus, the three labels in the two datasets cannot be assumed to have a one-to-one semantic mapping.
+
+**Padding in 512-token inputs.** The EDA measurement on preprocessed L-HSAB tweets reports a mean of 9.45 whitespace tokens, median 9, 99th percentile 26, maximum 44, and zero examples exceeding 512 tokens. With fixed-length 512-token inputs, this leaves at least 468 padding positions even for the longest observed tweet; the mean tweet has about 503 padding positions. The large difference between typical tweet length and configured sequence length explains why most input positions are padding.
+
+**XGBoost result in the original paper.** Mohbey et al. report XGBoost accuracy of 0.9465. This is a result from their conventional-classifier **binary** experiment, not the three-class Bi-LSTM evaluation. It should not be directly compared with either of our three-class test scores.
+
+**Bi-LSTM versus the project's LSTM baseline.** On the shared L-HSAB test split, Bi-LSTM has accuracy 0.7904 versus 0.7696 (+2.09 percentage points), macro F1 0.6335 versus 0.6000 (+3.35 points), and weighted F1 0.7772 versus 0.7583 (+1.88 points). The Bi-LSTM improves per-class F1 for normal (0.8776 vs. 0.8585) and hate (0.3357 vs. 0.2560); abusive-class F1 is similar (0.6873 vs. 0.6854). The baseline has higher abusive recall (0.7485 vs. 0.6491), while Bi-LSTM has higher hate recall (0.2581 vs. 0.1720). These are measured results for the saved runs, not evidence of statistical significance.
+
+### 6.2 Possible explanations and limitations
+
+**Possible explanations.** English and Levantine Arabic differ in script, morphology, dialectal vocabulary, and the surface forms used in social-media posts. Together with the smaller L-HSAB sample and its distinct annotation rules, this makes direct transfer of the paper's performance unlikely. The imbalance means training sees fewer hate examples, and the confusion matrices show many hate examples classified as abusive. Uncovered AraVec words and the extensive padding in fixed-length inputs may also affect the representations. These are plausible contributing factors; this project did not run ablation experiments to isolate their effects.
+
+The learning curves show increasing training accuracy alongside flatter or declining validation performance, particularly for the baseline, which is consistent with overfitting during these runs. This observation does not establish a single cause. Only one seed/run is reported for the final models, so the small Bi-LSTM advantage over the baseline should be interpreted as a result of these runs, not proof that Bi-LSTM will always perform better.
+
+**Conclusion.** On this L-HSAB test split, the Bi-LSTM outperforms the single-layer LSTM baseline on accuracy, macro F1, weighted F1, and hate-class recall, though hate recall remains low for both. This experiment provides evidence for the Bi-LSTM's relative performance on this particular Arabic dataset and split. It does not establish direct comparability with the English Davidson results or the paper's binary XGBoost result.
