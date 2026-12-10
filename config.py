@@ -1,6 +1,6 @@
 SEED = 42
 MAX_LEN = 512
-VOCAB_SIZE = 20000
+VOCAB_SIZE = 14012  # actual L-HSAB train vocabulary from data/processed/vocab.txt (+ pad/UNK)
 EMBED_DIM = 100
 BATCH_SIZE = 64
 LEARNING_RATE = 0.001

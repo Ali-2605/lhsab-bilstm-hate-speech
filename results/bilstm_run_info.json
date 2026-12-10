@@ -1,0 +1,38 @@
+{
+  "seed": 42,
+  "dropout": 0.2,
+  "batch_size": 64,
+  "learning_rate": 0.001,
+  "max_len": 512,
+  "vocab_size": 14012,
+  "embed_dim": 100,
+  "epochs_max": 100,
+  "patience": 5,
+  "best_epoch": 9,
+  "stopped_epoch": 14,
+  "best_val_accuracy": 0.7989130616188049,
+  "best_val_loss": 0.5836638808250427,
+  "training_runtime_s": 186.2,
+  "test_loss": 0.6101795434951782,
+  "test_accuracy": 0.7904347777366638,
+  "test_macro_f1": 0.6335117880052549,
+  "params": {
+    "embedding": 1401200,
+    "total": 1446467,
+    "trainable": 45267
+  },
+  "tensorflow": "2.22.0",
+  "keras": "3.16.0",
+  "gpus": [],
+  "artifacts": [
+    "results/bilstm_history.csv",
+    "results/bilstm_test_predictions.csv",
+    "results/bilstm_test_metrics.csv",
+    "results/bilstm_confusion_matrix.csv",
+    "results/bilstm_dropout_validation.csv",
+    "results/bilstm_best.keras",
+    "results/bilstm_best.weights.h5",
+    "results/bilstm_run_info.json",
+    "results/figures/bilstm_training.png"
+  ]
+}
