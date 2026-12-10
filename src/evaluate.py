@@ -10,9 +10,6 @@ figures = results / "figures"
 
 
 def load_predictions(name):
-    # Agreed format: id, true_label, pred_label with labels as words.
-    # The bilstm file calls the column predicted_label and the baseline file stores
-    # labels as 0/1/2 (order of config.LABELS), so both are brought to the agreed format here.
     df = pd.read_csv(results / f"{name}_test_predictions.csv")
     df = df.rename(columns={"predicted_label": "pred_label"})
     for col in ["true_label", "pred_label"]:

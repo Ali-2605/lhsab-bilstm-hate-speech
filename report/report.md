@@ -71,7 +71,7 @@ The following are examples from the original dataset, shown in Arabic with their
 
 ### Project data splits
 
-The original dataset contains 5,846 records. Before splitting, Ali's data-preparation notebook removes tweets with conflicting labels and keeps only one copy of otherwise duplicated tweets, leaving **5,750** records for modeling. The stratified split saved by the project contains:
+The original dataset contains 5,846 records. Before splitting, the data-preparation notebook removes tweets with conflicting labels and keeps only one copy of otherwise duplicated tweets, leaving **5,750** records for modeling. The stratified split saved by the project contains:
 
 | Split | Records | Share of 5,750 |
 |---|---:|---:|
