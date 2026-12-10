@@ -1,0 +1,12 @@
+{
+  "purpose": "M3 smoke run: raw text + placeholder embeddings",
+  "raw_vocab": 14012,
+  "embedding_shape": [
+    14012,
+    100
+  ],
+  "epochs_run": 24,
+  "best_epoch": 19,
+  "best_val_accuracy": 0.698913037776947,
+  "runtime_s": 328.3
+}
