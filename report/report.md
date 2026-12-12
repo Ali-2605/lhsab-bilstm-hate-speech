@@ -106,6 +106,8 @@ In the implementation, `src/data.py` also applies Unicode NFKC normalization and
 - **Vocabulary:** keep up to the 20,000 most frequent tokens.
 - **Tokenizer fitting:** fit on cleaned training text only; then reuse it for validation and test data.
 - **Sequence length:** pad or truncate each sequence to 512 tokens.
+- **Padding side:** the paper only says "pad the sequence with zeros". The Bi-LSTM uses post-padding (zeros after the words, the `TextVectorization` default); its backward direction reads the real words last, so they are not lost behind the padding. The LSTM baseline uses pre-padding (zeros before the words, the `pad_sequences` default): a one-way LSTM that reads about 500 zeros after the words forgets them, and with post-padding the baseline predicted *normal* for every tweet.
+- **Embedding coverage:** 12,797 of the 14,010 training words (91.3%) have an AraVec vector; the rest get a row of zeros.
 - **Labels:** encode as three one-hot classes in the order *normal*, *abusive*, *hate*.
 
 ## Part 4: Architecture and Comparison with the Original Paper
@@ -150,6 +152,8 @@ With the project's fitted vocabulary, the embedding matrix has 1,401,200 non-tra
 | Embedding type and dimensions | Pre-trained GloVe; 100 dimensions; Table 1 marks weights non-trainable | Pre-trained AraVec Twitter CBOW; 100 dimensions; frozen |
 | Vocabulary size | Maximum 20,000 tokens | 14,012 total entries in the fitted vocabulary (14,010 words plus padding and unknown token) |
 | Maximum sequence length | 512 tokens | 512 tokens |
+| Padding side | Not specified ("pad the sequence with zeros") | Post-padding for the Bi-LSTM; pre-padding for the LSTM baseline (see Part 3) |
+| Embedding coverage | Not reported | 91.3% of training words found in AraVec; missing words get zero vectors |
 | Bi-LSTM layers | Two stacked layers: 32 units per direction, then 16 units per direction | Same: 32 units per direction, then 16 units per direction |
 | Dense layers and activations | Two 16-unit dense layers; hidden activations not specified. Three-unit Softmax output | Two 16-unit ReLU layers; three-unit Softmax output |
 | Dropout | Five Dropout layers; rate not reported | Five Dropout layers, each with rate 0.2 |
@@ -176,6 +180,8 @@ The table combines the Bi-LSTM values in the original paper's Table 4 with the t
 *Paper Table 4 reports these values, but does not identify their averaging convention; they must not be read as macro or weighted metrics. The paper's separate XGBoost result is not included in this three-model comparison because it is a binary experiment.
 
 **Result sources:** paper values are from Mohbey et al. (2025), Table 4. Project Bi-LSTM accuracy, macro precision/recall/F1, and loss are in `results/bilstm_test_metrics.csv`; weighted F1 is in `results/final_results.csv`. Baseline metrics are in `results/final_results.csv`. Both project models use the same test split and label order. Per-class scores are in `results/per_class_metrics.csv`.
+
+**Note on the baseline run.** The baseline's first run used post-padding and predicted *normal* for every tweet. This was a bug in the input format, not a tuning choice: the baseline was re-run with pre-padding (Part 3), with no change to its layers or hyperparameters, and the results above are from that run.
 
 ### 5.2 Training and validation curves
 
@@ -237,3 +243,12 @@ Both models correctly classify most normal tweets. The Bi-LSTM correctly identif
 The learning curves show increasing training accuracy alongside flatter or declining validation performance, particularly for the baseline, which is consistent with overfitting during these runs. This observation does not establish a single cause. Only one seed/run is reported for the final models, so the small Bi-LSTM advantage over the baseline should be interpreted as a result of these runs, not proof that Bi-LSTM will always perform better.
 
 **Conclusion.** On this L-HSAB test split, the Bi-LSTM outperforms the single-layer LSTM baseline on accuracy, macro F1, weighted F1, and hate-class recall, though hate recall remains low for both. This experiment provides evidence for the Bi-LSTM's relative performance on this particular Arabic dataset and split. It does not establish direct comparability with the English Davidson results or the paper's binary XGBoost result.
+
+## Part 7: Team Contributions
+
+| Member | Work |
+|---|---|
+| Ali Ehab | Repository, folder layout and shared `config.py`; loading the raw L-HSAB file, removing duplicate and conflicting tweets, and the stratified 64/16/20 split (`01_data_prep`); the Arabic cleaning function (`src/data.py`); the tokenizer, AraVec embedding matrix and coverage (`src/embeddings.py`); the evaluation code (`src/evaluate.py`) and the final results notebook (`04_results`); re-running the baseline with pre-padding; merging all branches; the README. |
+| Marwan Mohamed | Reading the paper's §3–§4, Table 1 and Algorithm 1 (`report/bilstm_m1_notes.md`); building the paper's Bi-LSTM and checking its parameter counts against Table 1; the smoke run, the training run with AraVec, and the single test evaluation (`02_bilstm`). |
+| Mohamed Hamdy | The LSTM baseline (`03_baseline`); the dataset statistics and figures (`00_eda`); report Parts 1–6; the slides. |
+| Abdullah Hesham | *(to fill in)* |
