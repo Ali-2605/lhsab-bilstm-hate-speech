@@ -21,12 +21,23 @@ The full results, figures and discussion are in [`report/report.md`](report/repo
 
 ## How to run
 
+Use Python 3.12 (the committed model was saved with TensorFlow 2.22 and Keras 3.16) and a virtual environment:
+
 ```bash
+python3.12 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -c "import nltk; nltk.download('stopwords')"
 ```
 
-Open the notebooks from inside `notebooks/` and run them in order:
+Start Jupyter **from inside `notebooks/`**: every notebook resolves the project root as the parent of its working directory, so running it from the repository root breaks the imports.
+
+```bash
+cd notebooks
+jupyter lab        # or: jupyter notebook
+```
+
+Then run the notebooks in order:
 
 | Notebook | What it does |
 |---|---|
@@ -36,6 +47,8 @@ Open the notebooks from inside `notebooks/` and run them in order:
 | `03_baseline.ipynb` | The one-layer LSTM baseline |
 | `04_results.ipynb` | Final table, confusion matrices and training curves |
 | `05_demo.ipynb` | Classifies example tweets, or your own, with the trained Bi-LSTM |
+
+`02_bilstm` and `03_baseline` retrain from scratch and overwrite the saved model and results; only run them if you intend to replace those files. `05_demo` just needs the committed `results/bilstm_best.keras`.
 
 Every setting (seed, max length, batch size, learning rate, epochs, dropout…) is in `config.py`.
 
