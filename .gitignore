@@ -25,6 +25,5 @@ paper_shortlist.*
 # Shared embedding matrix (small enough to commit)
 !data/processed/embedding_matrix.npy
 
-# Best model checkpoint (small enough to commit)
 # Trained Bi-LSTM checkpoint used by 05_demo (small enough to commit)
 !results/bilstm_best.keras
