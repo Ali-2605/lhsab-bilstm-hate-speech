@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>L-HSAB Bi-LSTM Results</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101827;
+      --panel: #1a2638;
+      --text: #f4f7fb;
+      --muted: #b7c3d3;
+      --teal: #69d6c3;
+      --orange: #ffad66;
+      --line: #39485d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 20px/1.42 "Segoe UI", Arial, sans-serif;
+      overflow: hidden;
+    }
+    .slide {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      padding: 5vh 7vw 7vh;
+      position: relative;
+      overflow: auto;
+    }
+    .slide.active { display: flex; flex-direction: column; }
+    h1 { font-size: clamp(2.2rem, 5vw, 4.5rem); line-height: 1.05; margin: 0 0 1rem; }
+    h2 { font-size: clamp(1.7rem, 3.4vw, 3rem); margin: 0 0 1.3rem; }
+    h3 { color: var(--teal); margin: .25rem 0 .6rem; }
+    p { margin: .35rem 0 .8rem; }
+    ul { margin: .25rem 0; padding-left: 1.25em; }
+    li { margin: .42rem 0; }
+    .muted { color: var(--muted); }
+    .accent { color: var(--teal); }
+    .orange { color: var(--orange); }
+    .eyebrow {
+      color: var(--teal);
+      text-transform: uppercase;
+      letter-spacing: .13em;
+      font-size: .78rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+    }
+    .lead { max-width: 950px; font-size: clamp(1.1rem, 2vw, 1.55rem); color: var(--muted); }
+    .hero { justify-content: center; }
+    .hero .stats { display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap; }
+    .stat, .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1rem 1.2rem;
+    }
+    .stat strong { display: block; color: var(--teal); font-size: 1.65rem; }
+    .stat span { color: var(--muted); font-size: .9rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: center; }
+    .grid.three { grid-template-columns: repeat(3, 1fr); align-items: stretch; }
+    .figure { background: white; border-radius: 10px; padding: .3rem; width: 100%; max-height: 62vh; object-fit: contain; }
+    .figure.tall { max-height: 67vh; }
+    .caption { color: var(--muted); font-size: .8rem; margin-top: .5rem; }
+    table { border-collapse: collapse; width: 100%; font-size: clamp(.72rem, 1.15vw, 1rem); }
+    th, td { border-bottom: 1px solid var(--line); padding: .62rem .55rem; text-align: left; vertical-align: top; }
+    th { color: var(--teal); font-weight: 700; }
+    td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .small { font-size: .83rem; }
+    .tiny { font-size: .72rem; color: var(--muted); }
+    .pill { display: inline-block; padding: .3rem .6rem; border-radius: 999px; background: #24374a; color: var(--teal); font-size: .82rem; margin: .18rem; }
+    .callout { border-left: 4px solid var(--orange); padding: .55rem .9rem; background: #282b35; border-radius: 0 8px 8px 0; }
+    .metrics { padding-top: 3vh; }
+    .metrics h2 { font-size: clamp(1.55rem, 2.8vw, 2.4rem); margin-bottom: .75rem; }
+    .metrics table { font-size: clamp(.65rem, .95vw, .9rem); }
+    .metrics th, .metrics td { padding: .42rem .35rem; }
+    .metrics .tiny { margin: .45rem 0; font-size: .66rem; }
+    .metrics .callout { font-size: .88rem; padding: .4rem .7rem; }
+    .metrics .caption { font-size: .68rem; margin: .3rem 0; }
+    .curves { padding-top: 3vh; }
+    .curves h2 { font-size: clamp(1.5rem, 2.8vw, 2.35rem); margin-bottom: .65rem; }
+    .curves .grid { gap: .9rem; }
+    .curves .card { padding: .65rem .85rem; }
+    .curves .card h3 { font-size: 1.05rem; }
+    .curves .card p { font-size: .88rem; margin: .25rem 0; }
+    .curves .caption { font-size: .68rem; margin: .25rem 0; }
+    .confusions { padding-top: 3vh; }
+    .confusions h2 { margin-bottom: .6rem; }
+    .confusions .figure { max-height: 34vh; }
+    .confusions .grid.three { gap: .65rem; }
+    .confusions .card { padding: .55rem .7rem; }
+    .confusions .card h3 { font-size: .95rem; }
+    .confusions .card p { font-size: .75rem; margin: .2rem 0; }
+    .discussion { padding-top: 3vh; }
+    .discussion h2 { font-size: clamp(1.55rem, 2.8vw, 2.35rem); margin-bottom: .65rem; }
+    .discussion .card { padding: .65rem .8rem; }
+    .discussion .card h3 { font-size: 1.05rem; }
+    .discussion li { font-size: .78rem; margin: .28rem 0; }
+    .discussion .callout { font-size: .78rem; padding: .4rem .7rem; margin: .55rem 0; }
+    .discussion .caption { font-size: .66rem; margin: .25rem 0; }
+    .dataset { padding-top: 3vh; }
+    .dataset h2 { font-size: clamp(1.55rem, 2.8vw, 2.35rem); margin-bottom: .65rem; }
+    .dataset .grid { gap: .9rem; }
+    .dataset .figure.tall { max-height: 55vh; }
+    .dataset .card { padding: .65rem .8rem; }
+    .dataset .card h3 { font-size: 1.05rem; }
+    .dataset .card p { font-size: .85rem; margin: .3rem 0; }
+    .conclusion { padding-top: 3vh; }
+    .conclusion h2 { font-size: clamp(1.55rem, 2.8vw, 2.35rem); margin-bottom: .7rem; }
+    .conclusion .card { padding: .7rem .85rem; }
+    .conclusion .card h3 { font-size: 1.05rem; }
+    .conclusion .card p, .conclusion li { font-size: .82rem; }
+    .conclusion .card p { margin: .35rem 0; }
+    .conclusion li { margin: .25rem 0; }
+    .conclusion .caption { font-size: .68rem; }
+    .compact { padding-top: 3vh; }
+    .compact h2 { font-size: clamp(1.55rem, 2.8vw, 2.35rem); margin-bottom: .65rem; }
+    .compact .grid { gap: .9rem; align-items: start; }
+    .compact .card { padding: .65rem .85rem; }
+    .compact .card h3 { font-size: 1.05rem; }
+    .compact .card p, .compact li { font-size: .85rem; }
+    .compact table { font-size: clamp(.62rem, .9vw, .85rem); }
+    .compact th, .compact td { padding: .32rem .4rem; }
+    .ar { direction: rtl; text-align: right; font-size: .95rem; }
+    .flow { display: flex; flex-direction: column; align-items: center; gap: .18rem; }
+    .flow div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .22rem .8rem; font-size: .8rem; width: 100%; text-align: center; }
+    .flow div.drop { background: transparent; border-style: dashed; color: var(--muted); font-size: .7rem; padding: .1rem .6rem; width: 70%; }
+    .flow div.key { border-color: var(--teal); }
+    .flow span { color: var(--muted); font-size: .7rem; line-height: 1; }
+    .footer {
+      position: absolute;
+      bottom: 1.5rem;
+      left: 7vw;
+      right: 7vw;
+      display: flex;
+      justify-content: space-between;
+      color: #8290a4;
+      font-size: .72rem;
+    }
+    .controls {
+      position: fixed;
+      right: 1.4rem;
+      bottom: 1rem;
+      z-index: 3;
+      display: flex;
+      gap: .45rem;
+    }
+    button {
+      border: 1px solid var(--line);
+      color: var(--text);
+      background: var(--panel);
+      padding: .45rem .8rem;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    a { color: var(--teal); }
+    @media (max-width: 760px) {
+      body { font-size: 16px; }
+      .grid, .grid.three { grid-template-columns: 1fr; }
+      .slide { padding: 4vh 5vw 9vh; }
+      .figure { max-height: 42vh; }
+      .footer { left: 5vw; right: 5vw; }
+      table { font-size: .68rem; }
+      th, td { padding: .35rem .25rem; }
+    }
+    @media print {
+      body { overflow: visible; background: white; color: #111; }
+      .slide, .slide.active {
+        display: flex !important;
+        width: 13.333in;
+        height: 7.5in;
+        padding: .45in .65in;
+        page-break-after: always;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .controls { display: none; }
+      .footer { bottom: .18in; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="slide active hero">
+      <div class="eyebrow">Deep Learning project</div>
+      <h1>Levantine Arabic<br><span class="accent">Hate-Speech Classification</span></h1>
+      <p class="lead">Evaluation of a Bi-LSTM adapted from Mohbey et al. (2025) on the L-HSAB dataset, alongside a single-layer LSTM baseline.</p>
+      <div class="stats">
+        <div class="stat"><strong>0.7904</strong><span>Bi-LSTM test accuracy</span></div>
+        <div class="stat"><strong>0.6335</strong><span>Bi-LSTM macro F1</span></div>
+        <div class="stat"><strong>+2.09 pp</strong><span>accuracy vs. LSTM baseline</span></div>
+      </div>
+      <p class="caption">Project results are from the fixed 1,150-tweet L-HSAB test split. This is not a direct cross-dataset replication of the English paper.</p>
+      <div class="footer"><span>L-HSAB Bi-LSTM project</span><span>01 / 12</span></div>
+    </section>
+
+    <section class="slide compact">
+      <div class="eyebrow">The paper</div>
+      <h2>Mohbey et al. (2025): Bi-LSTM for hate speech on Twitter</h2>
+      <div class="grid">
+        <div>
+          <div class="card">
+            <h3>Citation</h3>
+            <p>K. K. Mohbey et al., "Hate Speech Identification and Categorization on Social Media Using Bi-LSTM: An Information Science Perspective", <i>JISTaP</i> 13(1):51–69, 2025.</p>
+          </div>
+          <div class="card" style="margin-top:1rem">
+            <h3>Task and data</h3>
+            <p>Classify tweets into 3 classes: <b>hate speech</b>, <b>offensive</b>, <b>neither</b>.</p>
+            <p>Davidson et al. (2017): <b>24,802</b> English tweets; about 5% hate.</p>
+            <p>Model: stacked Bi-LSTM on frozen GloVe 100-d embeddings, compared with CNN and LSTM.</p>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Reported test results (Table 4)</h3>
+          <table>
+            <thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead>
+            <tbody>
+              <tr><td>CNN</td><td class="num">0.8503</td><td class="num">0.8491</td><td class="num">0.8516</td><td class="num">0.8503</td></tr>
+              <tr><td>LSTM</td><td class="num">0.8915</td><td class="num">0.8882</td><td class="num">0.8941</td><td class="num">0.8911</td></tr>
+              <tr><td><b>Bi-LSTM</b></td><td class="num"><b>0.8945</b></td><td class="num">0.8925</td><td class="num">0.8961</td><td class="num"><b>0.8942</b></td></tr>
+            </tbody>
+          </table>
+          <p class="tiny">The paper's XGBoost (0.9465) comes from a separate binary experiment, so it is not compared here.</p>
+        </div>
+      </div>
+      <div class="footer"><span>Source: Mohbey et al. (2025), §3–§4, Table 4</span><span>02 / 12</span></div>
+    </section>
+
+    <section class="slide dataset">
+      <div class="eyebrow">Dataset</div>
+      <h2>5,846 source tweets; hate is the minority class</h2>
+      <div class="grid">
+        <img class="figure tall" src="../results/figures/class_distribution.png" alt="L-HSAB class distribution chart">
+        <div>
+          <div class="card">
+            <h3>Original class distribution</h3>
+            <p><b>Normal</b> 3,650 (62.4%)</p>
+            <p><b>Abusive</b> 1,728 (29.6%)</p>
+            <p><b>Hate</b> 468 (8.0%)</p>
+          </div>
+          <div class="card" style="margin-top:1rem">
+            <h3>Actual project split</h3>
+            <p>3,680 train · 920 validation · 1,150 test</p>
+            <p class="muted small">5,750 tweets after dropping conflicting-label duplicates and retaining one copy of duplicate tweets. Stratified 64 / 16 / 20 split.</p>
+          </div>
+          <p><span class="pill">Arabic dataset (bonus)</span><span class="pill">Levantine dialect</span><span class="pill">Not used in the sections</span></p>
+        </div>
+      </div>
+      <div class="footer"><span>Source: L-HSAB raw data; saved split CSVs</span><span>03 / 12</span></div>
+    </section>
+
+    <section class="slide compact">
+      <div class="eyebrow">Preprocessing</div>
+      <h2>The paper's cleaning, adapted to Arabic</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Cleaning steps (src/data.py)</h3>
+          <ol class="small">
+            <li>Remove URLs, @mentions, RT, numbers, English letters, emoji</li>
+            <li>Remove diacritics and tatweel (<bdi>ـ</bdi>)</li>
+            <li>Normalize letters as AraVec does: <bdi>أ إ آ</bdi> → <bdi>ا</bdi> · <bdi>ة</bdi> → <bdi>ه</bdi> · <bdi>ى</bdi> → <bdi>ي</bdi></li>
+            <li>Shorten stretched letters (<bdi>هههههه</bdi> → <bdi>هه</bdi>)</li>
+            <li>Remove punctuation and NLTK Arabic stop words (as in the paper)</li>
+          </ol>
+          <p class="muted small">Then: whitespace tokenizer fitted on train only, pad/cut to 512 tokens, one-hot labels (normal, abusive, hate).</p>
+        </div>
+        <div>
+          <div class="card">
+            <h3>Example</h3>
+            <p class="ar">نصيحة احكي مع الرئيس ميشال عون او هاجم جبران باسيل مليار دولار جابو من قطر شكرا قطر</p>
+            <p class="muted small" style="text-align:center">↓ cleaned</p>
+            <p class="ar">نصيحه احكي الرئيس ميشال عون هاجم جبران باسيل مليار جابو قطر شكرا قطر</p>
+          </div>
+          <div class="card" style="margin-top:1rem">
+            <h3>AraVec embeddings</h3>
+            <p>Twitter CBOW, 100-d, frozen: same size as the paper's GloVe.</p>
+            <p><b>91.3%</b> of our 14,010 training words have a vector; the rest get zeros.</p>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>Source: 01_data_prep outputs</span><span>04 / 12</span></div>
+    </section>
+
+    <section class="slide compact">
+      <div class="eyebrow">The model</div>
+      <h2>Same layers and settings as the paper's Table 1</h2>
+      <div class="grid" style="grid-template-columns: 2fr 3fr">
+        <div class="flow">
+          <div>Input: 512 token IDs</div><span>↓</span>
+          <div class="key">Embedding 14,012 × 100 (AraVec, frozen)</div>
+          <div class="drop">Dropout 0.2</div>
+          <div class="key">Bi-LSTM 32 per direction → 512 × 64</div>
+          <div class="drop">Dropout 0.2</div>
+          <div class="key">Bi-LSTM 16 per direction → 32</div>
+          <div class="drop">Dropout 0.2</div>
+          <div>Dense 16, ReLU</div>
+          <div class="drop">Dropout 0.2</div>
+          <div>Dense 16, ReLU</div>
+          <div class="drop">Dropout 0.2</div>
+          <div class="key">Dense 3, Softmax</div>
+          <p class="tiny">45,267 trainable parameters, the same as the paper.</p>
+        </div>
+        <table>
+          <thead><tr><th>Setting</th><th>Paper</th><th>Ours</th></tr></thead>
+          <tbody>
+            <tr><td>Embeddings</td><td>GloVe 100-d, frozen</td><td>AraVec 100-d, frozen</td></tr>
+            <tr><td>Vocabulary</td><td>20,000</td><td>14,012 (all train words)</td></tr>
+            <tr><td>Max length</td><td>512</td><td>512</td></tr>
+            <tr><td>Dropout rate</td><td>not stated</td><td>0.2</td></tr>
+            <tr><td>Dense activation</td><td>not stated</td><td>ReLU</td></tr>
+            <tr><td>Padding side</td><td>not stated</td><td>post (Bi-LSTM), pre (baseline)</td></tr>
+            <tr><td>Loss, optimizer</td><td>Cat. cross-entropy, Adam 0.001</td><td>same</td></tr>
+            <tr><td>Batch, epochs</td><td>64, 100</td><td>64, 100</td></tr>
+            <tr><td>Early stopping</td><td>val_accuracy, patience 5</td><td>same, best weights restored</td></tr>
+            <tr><td>Split</td><td>80/20, then 20% val</td><td>64/16/20, stratified, seed 42</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="caption">Baseline: the same frozen embedding → one LSTM (32) → Dense 3 softmax, with the same training settings (like the paper's own LSTM baseline).</p>
+      <div class="footer"><span>Source: paper Table 1; 02_bilstm; config.py</span><span>05 / 12</span></div>
+    </section>
+
+    <section class="slide metrics">
+      <div class="eyebrow">Test metrics</div>
+      <h2>Bi-LSTM outperforms baseline on aggregate test metrics</h2>
+      <table>
+        <thead><tr><th>Model</th><th>Test data</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>Macro F1</th><th>Weighted F1</th></tr></thead>
+        <tbody>
+          <tr><td>Bi-LSTM · paper</td><td>Davidson · English</td><td class="num">0.8945</td><td class="num">0.8925*</td><td class="num">0.8961*</td><td class="num">0.8942*</td><td>Not reported</td><td>Not reported</td></tr>
+          <tr><td><b>Bi-LSTM · ours</b></td><td>L-HSAB · Arabic</td><td class="num">0.7904</td><td class="num">0.6811†</td><td class="num">0.6115†</td><td class="num">0.6335†</td><td class="num">0.6335</td><td class="num">0.7772</td></tr>
+          <tr><td>LSTM baseline · ours</td><td>L-HSAB · Arabic</td><td class="num">0.7696</td><td class="num">0.6639†</td><td class="num">0.5926†</td><td class="num">0.6000†</td><td class="num">0.6000</td><td class="num">0.7583</td></tr>
+        </tbody>
+      </table>
+      <p class="tiny">* Table 4's paper precision/recall/F1 averaging convention is unspecified; they are not identified as macro or weighted. † Macro-averaged. Paper macro/weighted F1 is unavailable, not estimated.</p>
+      <div class="callout"><b>Same-split comparison:</b> Bi-LSTM is +2.09 percentage points in accuracy and +0.0335 in macro F1 vs. the LSTM baseline.</div>
+      <p class="caption">Sources: Mohbey et al. (2025), Table 4; results/final_results.csv; results/bilstm_test_metrics.csv.</p>
+      <div class="footer"><span>Paper row is cross-dataset context, not a controlled comparison</span><span>06 / 12</span></div>
+    </section>
+
+    <section class="slide curves">
+      <div class="eyebrow">Bi-LSTM learning curves</div>
+      <h2>Training improves; validation performance plateaus</h2>
+      <div class="grid">
+        <img class="figure" src="../results/figures/bilstm_curves.png" alt="Bi-LSTM training and validation accuracy and loss curves">
+        <div>
+          <div class="card"><h3>Best validation checkpoint</h3><p>Epoch 9 · accuracy <b>0.7989</b></p><p>Validation loss at epoch 9: 0.5837</p></div>
+          <div class="card" style="margin-top:1rem"><h3>Training run</h3><p>Stopped after epoch 14</p><p class="muted small">Early stopping monitored validation accuracy (patience 5); best weights restored.</p></div>
+          <p class="caption">Curves use results/bilstm_history.csv; checkpoint details use results/bilstm_run_info.json.</p>
+        </div>
+      </div>
+      <div class="footer"><span>Existing project figure reused</span><span>07 / 12</span></div>
+    </section>
+
+    <section class="slide curves">
+      <div class="eyebrow">LSTM baseline learning curves</div>
+      <h2>Training accuracy rises while validation levels off</h2>
+      <div class="grid">
+        <img class="figure" src="../results/figures/baseline_curves.png" alt="Baseline LSTM training and validation accuracy and loss curves">
+        <div>
+          <div class="card"><h3>Measured curves</h3><p>Best recorded validation accuracy: <b>0.7554</b> (epochs 6 and 7).</p><p>Training accuracy continues to increase in later epochs.</p></div>
+          <p class="caption">Curves use results/baseline_history.csv (11 recorded epochs). The reported final test metrics are in results/final_results.csv.</p>
+          <p class="muted small">This pattern is consistent with overfitting in this run; it does not by itself establish the cause.</p>
+        </div>
+      </div>
+      <div class="footer"><span>Existing project figure reused</span><span>08 / 12</span></div>
+    </section>
+
+    <section class="slide confusions">
+      <div class="eyebrow">Test errors</div>
+      <h2>Hate recall remains the main weakness</h2>
+      <div class="grid">
+        <div><img class="figure" src="../results/figures/bilstm_confusion.png" alt="Bi-LSTM test confusion matrix"><p class="caption">Bi-LSTM · rows true, columns predicted</p></div>
+        <div><img class="figure" src="../results/figures/baseline_confusion.png" alt="Baseline LSTM test confusion matrix"><p class="caption">LSTM baseline · rows true, columns predicted</p></div>
+      </div>
+      <div class="grid three small">
+        <div class="card"><h3>Hate class: 93 tweets</h3><p>Bi-LSTM correctly finds 24 (recall 0.258).</p><p>Baseline correctly finds 16 (recall 0.172).</p></div>
+        <div class="card"><h3>Common confusion</h3><p>Hate → abusive: 43 Bi-LSTM, 52 baseline.</p></div>
+        <div class="card"><h3>Class imbalance</h3><p>Only 8.0% of original L-HSAB examples are hate-labeled.</p></div>
+      </div>
+      <div class="footer"><span>Counts: results/bilstm_confusion_matrix.csv and test predictions</span><span>09 / 12</span></div>
+    </section>
+
+    <section class="slide discussion">
+      <div class="eyebrow">Discussion</div>
+      <h2>Dataset and representation differences matter</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Not a like-for-like replication</h3>
+          <ul class="small">
+            <li>Paper: 24,802 English Davidson tweets; project: 5,846 Levantine Arabic L-HSAB tweets (5,750 after duplicate handling).</li>
+            <li>L-HSAB abusive is not identical to Davidson offensive; L-HSAB hate additionally requires identity-directed abuse.</li>
+            <li>The paper's 0.9465 XGBoost accuracy is from its binary experiment, not the paper's three-class Bi-LSTM.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Measured input characteristics</h3>
+          <ul class="small">
+            <li>AraVec coverage: 12,797 / 14,010 vocabulary words = <b>91.3%</b>; unmatched words have zero vectors.</li>
+            <li>Preprocessed tweet length: mean 9.45 tokens, median 9, max 44.</li>
+            <li>With 512 positions, even the longest observed tweet needs at least 468 padding tokens.</li>
+            <li>Paper precision/recall/F1 averaging is not specified; macro and weighted scores cannot be recovered reliably.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="callout small"><b>Interpretation:</b> language, dataset size, label definitions, imbalance, and embedding coverage are plausible contributors to score differences. The project did not isolate these factors experimentally.</p>
+      <div class="footer"><span>Sources: paper; 00_eda outputs; 01_data_prep outputs; embedding coverage output</span><span>10 / 12</span></div>
+    </section>
+
+    <section class="slide conclusion">
+      <div class="eyebrow">Conclusion</div>
+      <h2>Bi-LSTM is stronger on this test split, but hate detection is still difficult</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Measured comparison</h3>
+          <p>Bi-LSTM: accuracy 0.7904, macro F1 0.6335.</p>
+          <p>LSTM baseline: accuracy 0.7696, macro F1 0.6000.</p>
+          <p>Bi-LSTM raises hate recall to 0.258 from 0.172, but still misses most hate tweets.</p>
+        </div>
+        <div class="card">
+          <h3>Limits and next steps</h3>
+          <ul class="small">
+            <li>One final run/seed; no significance test.</li>
+            <li>Hate class has only 93 examples in the test set.</li>
+            <li>Paper scores use another language and dataset; paper metric averaging is unclear.</li>
+            <li>Future evaluation should report repeated-seed results and per-class metrics.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="caption">Full methods, sources, result values, and discussion: <a href="../report/report.md">report/report.md</a>.</p>
+      <div class="footer"><span>End</span><span>11 / 12</span></div>
+    </section>
+    <section class="slide compact">
+      <div class="eyebrow">Team</div>
+      <h2>Who did what</h2>
+      <div class="grid">
+        <div class="card"><h3>Ali Ehab</h3><p>Repo and config, data preparation and split, Arabic cleaning, AraVec embedding matrix, evaluation code, results notebook, merging, README.</p></div>
+        <div class="card"><h3>Marwan Mohamed</h3><p>Paper notes (Table 1, Algorithm 1), the Bi-LSTM model, its training and test evaluation.</p></div>
+        <div class="card"><h3>Mohamed Hamdy</h3><p>LSTM baseline, dataset statistics and figures, report, slides.</p></div>
+        <div class="card"><h3>Abdullah Hesham</h3><p class="orange">(to fill in)</p></div>
+      </div>
+      <div class="footer"><span>Repository: github.com/Ali-2605/lhsab-bilstm-hate-speech</span><span>12 / 12</span></div>
+    </section>
+  </main>
+  <nav class="controls" aria-label="Slide controls">
+    <button id="prev" type="button" aria-label="Previous slide">←</button>
+    <button id="next" type="button" aria-label="Next slide">→</button>
+    <button type="button" onclick="window.print()">Print</button>
+  </nav>
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    let current = 0;
+    function show(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((slide, i) => slide.classList.toggle("active", i === current));
+      history.replaceState(null, "", `#${current + 1}`);
+    }
+    document.getElementById("prev").addEventListener("click", () => show(current - 1));
+    document.getElementById("next").addEventListener("click", () => show(current + 1));
+    document.addEventListener("keydown", event => {
+      if (["ArrowRight", "PageDown", " "].includes(event.key)) show(current + 1);
+      if (["ArrowLeft", "PageUp"].includes(event.key)) show(current - 1);
+      if (event.key === "Home") show(0);
+      if (event.key === "End") show(slides.length - 1);
+    });
+    const requested = Number(location.hash.slice(1));
+    if (requested > 0) show(requested - 1);
+  </script>
+</body>
+</html>
