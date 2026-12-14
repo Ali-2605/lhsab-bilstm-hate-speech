@@ -5,25 +5,11 @@ __pycache__/
 .venv/
 venv/
 
-# Large files (download them, don't commit)
 data/embeddings/
 *.mdl
 *.npy
 *.h5
 *.keras
 
-# Windows / WSL
-*:Zone.Identifier
-desktop.ini
-
-# Personal notes
-research_reports/
-paper_shortlist.*
-*.pdf
-!paper/*.pdf
-
-# Shared embedding matrix (small enough to commit)
 !data/processed/embedding_matrix.npy
-
-# Trained Bi-LSTM checkpoint used by 05_demo (small enough to commit)
 !results/bilstm_best.keras

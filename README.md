@@ -12,7 +12,7 @@ We re-implement the Bi-LSTM from **Mohbey et al. (2025)**, *Hate Speech Identifi
 
 \* The paper does not say how its F1 is averaged.
 
-The full results, figures and discussion are in [`report/report.md`](report/report.md) and [`notebooks/04_results.ipynb`](notebooks/04_results.ipynb).
+The full results, figures and discussion are in [`report/report.pdf`](report/report.pdf) and [`notebooks/04_results.ipynb`](notebooks/04_results.ipynb).
 
 ## Data
 
